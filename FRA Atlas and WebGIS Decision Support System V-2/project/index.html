@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRA Atlas & WebGIS Decision Support System</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <i class="fas fa-leaf logo-icon"></i>
+                <div class="logo-text">
+                    <h1>FRA Atlas & WebGIS DSS</h1>
+                    <p>Forest Rights Act Monitoring System</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Search districts, villages..." />
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Admin Portal</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar Dashboard -->
+        <aside class="sidebar">
+            <div class="sidebar-content">
+                <!-- Quick Stats -->
+                <div class="stats-section">
+                    <h3><i class="fas fa-chart-bar"></i> Quick Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalClaims">12,847</div>
+                            <div class="stat-label">Total Claims</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="approvedClaims">8,932</div>
+                            <div class="stat-label">Approved</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="pendingClaims">2,891</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="rejectedClaims">1,024</div>
+                            <div class="stat-label">Rejected</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Layer Controls -->
+                <div class="control-section">
+                    <h3><i class="fas fa-layer-group"></i> Map Layers</h3>
+                    <div class="layer-controls">
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="claimsLayer" checked />
+                            <span class="slider"></span>
+                            FRA Claims
+                        </label>
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="forestCoverLayer" checked />
+                            <span class="slider"></span>
+                            Forest Cover
+                        </label>
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="tribalPopulationLayer" />
+                            <span class="slider"></span>
+                            Tribal Population
+                        </label>
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="conservationLayer" />
+                            <span class="slider"></span>
+                            Conservation Areas
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="control-section">
+                    <h3><i class="fas fa-filter"></i> Filters</h3>
+                    <div class="filter-controls">
+                        <div class="filter-group">
+                            <label>Date Range:</label>
+                            <input type="date" id="dateFrom" value="2023-01-01" />
+                            <input type="date" id="dateTo" value="2024-12-31" />
+                        </div>
+                        <div class="filter-group">
+                            <label>Claim Status:</label>
+                            <select id="statusFilter">
+                                <option value="all">All Status</option>
+                                <option value="approved">Approved</option>
+                                <option value="pending">Pending</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>State:</label>
+                            <select id="stateFilter">
+                                <option value="all">All States</option>
+                                <option value="madhya-pradesh">Madhya Pradesh</option>
+                                <option value="tripura">Tripura</option>
+                                <option value="odisha">Odisha</option>
+                                <option value="telangana">Telangana</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Section -->
+                <div class="chart-section">
+                    <h3><i class="fas fa-chart-pie"></i> Claims Analysis</h3>
+                    <canvas id="claimsChart" width="300" height="200"></canvas>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <main class="map-container">
+            <div id="map"></div>
+            
+            <!-- Map Legend -->
+            <div class="map-legend">
+                <h4>Legend</h4>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #2D5016;"></span>
+                        <span>High Forest Cover (>70%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #8FBC8F;"></span>
+                        <span>Medium Forest Cover (40-70%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #F0E68C;"></span>
+                        <span>Low Forest Cover (&lt;40%)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color marker-red"></span>
+                        <span>High Priority Claims</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color marker-blue"></span>
+                        <span>Approved Claims</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading map data...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="copyright">
+                <p>&copy; 2025 Copyright By Ministry of Tribal Affairs (MoTA) & Team Hustlers</p>
+            </div>
+            <div class="contributors">
+                <h4>CONTRIBUTORS</h4>
+                <div class="contributors-list">
+                    <p><strong>Amandeep Kumar</strong> (UI Designer)</p>
+                    <p>Jigyashu Bhatt</p>
+                    <p>Ashish Ranjan Patra</p>
+                    <p>Sanjay Mandal</p>
+                    <p>Devender Prasad</p>
+                    <p>Preeti</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
